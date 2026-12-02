@@ -1,0 +1,48 @@
+header:
+  version: 14
+  includes:
+    - repos/poky.yaml
+    - repos/meta-openembedded.yaml
+    - repos/meta-st-stm32mp.yaml
+    - repos/meta-swupdate.yaml
+    - repos/meta-orion.yaml
+    - repos/orion-instrumentation.yaml
+
+distro: poky
+target: orion-image
+
+local_conf_header:
+  base: |
+    # Init manager
+    INIT_MANAGER = "systemd"
+
+    # webconfigd talks to systemd over D-Bus via polkit (see its recipe's
+    # 50-webconfigd.polkit.rules). polkit is skipped unless this distro
+    # feature is enabled -- without it, RRECOMMENDS:webconfigd = "... polkit"
+    # has no buildable provider and the image fails to build outright.
+    DISTRO_FEATURES:append = " polkit"
+
+    # SD card / eMMC image output
+    IMAGE_FSTYPES = "wic.bz2 wic.bmap ext4"
+
+    # Shared caches (bind-mounted by Docker)
+    DL_DIR     ?= "${TOPDIR}/../cache/downloads"
+    SSTATE_DIR ?= "${TOPDIR}/../cache/sstate-cache"
+
+    # SWUpdate: web server/UI intentionally not enabled
+
+    # Required by Poky sanity checks (must match LOCALCONF_VERSION in poky)
+    CONF_VERSION = "2"
+
+    # Swupdate specific variables
+    SWUPDATE_INIT = "systemd"
+
+    # STM32MP1 BSP needs the OpenEmbedded python layer (meta-python) for OP-TEE.
+    # meta-st-stm32mp pulls that in; keep it available.
+
+    # STM32MP1 proprietary GPU / multimedia binaries are covered by the
+    # STMicroelectronics EULA. Accept it so the GPU/firmware can be pulled in.
+    ACCEPT_EULA_stm32mp15-disco = "1"
+
+    # STM32MP1 boots: ROM → FSBL (TF-A) → OP-TEE → U-Boot → Linux (Image).
+    # Kernel is Image; DTB is stm32mp157f-dk2.dtb.

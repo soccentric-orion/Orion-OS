@@ -1,0 +1,10 @@
+header:
+  version: 14
+
+repos:
+  meta-orion:
+    url: https://github.com/soccentric-orion/meta-orion.git
+    branch: develop
+    path: meta/meta-orion
+    layers:
+      .:

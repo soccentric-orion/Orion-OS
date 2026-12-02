@@ -1,0 +1,13 @@
+header:
+  version: 14
+  includes:
+    - ../common.yaml
+
+# STM32MP157F-DK2 Discovery board — OP-TEE + SD card boot
+# Machine config lives in meta-st-stm32mp (scarthgap).
+machine: stm32mp15-disco
+
+local_conf_header:
+  wks: |
+    # A/B OTA partition layout (see meta/meta-orion/wic/sdimage-stm32mp1.wks)
+    WKS_FILE = "sdimage-stm32mp1.wks"
