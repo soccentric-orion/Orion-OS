@@ -4,7 +4,7 @@ header:
 repos:
   meta-orion:
     url: https://github.com/soccentric-orion/meta-orion.git
-    branch: develop
+    branch: master
     path: meta/meta-orion
     layers:
       .:
