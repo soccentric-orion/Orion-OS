@@ -29,6 +29,10 @@ local_conf_header:
     DL_DIR     ?= "${TOPDIR}/../cache/downloads"
     SSTATE_DIR ?= "${TOPDIR}/../cache/sstate-cache"
 
+    # gitlab.zapb.de (openocd's libjaylink submodule) is often unreachable;
+    # try the project's mirror first. SRCREV still pins the exact commit.
+    PREMIRRORS:prepend = "git://gitlab.zapb.de/libjaylink/libjaylink.git git://repo.or.cz/libjaylink.git;protocol=https "
+
     # SWUpdate: web server/UI intentionally not enabled
 
     # Required by Poky sanity checks (must match LOCALCONF_VERSION in poky)
