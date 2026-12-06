@@ -75,6 +75,11 @@ KAS_ENV = \
 	SSTATE_DIR=$(SSTATE_DIR) \
 	$(if $(wildcard $(HOME)/.ssh),KAS_SSH_DIR=$(HOME)/.ssh)
 
+# kas refreshes the layer repos before building. Without --update it sees the
+# local clone's master branch, skips the fetch and silently builds whatever
+# layer commit it cloned first. Set KAS_UPDATE= to build offline.
+KAS_UPDATE ?= --update
+
 KAS_RUN = $(KAS_ENV) $(KAS_CONTAINER)
 
 _KAS_IMAGE_NAME  := $(firstword $(subst :, ,$(KAS_IMAGE)))
@@ -121,7 +126,7 @@ image: build ## Build Yocto SD card image for BOARD
 sdk-image: ensure-image kas-container-script ## Full chain: SDK build → stage → docker build → deploy
 	@echo "Building Yocto SDK + Docker image for $(SDK_IMAGE)"
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
 	@_SDK_SH="$$(find $(BUILD_DIR)/tmp/deploy/sdk -maxdepth 1 \
 	    -name '*.sh' ! -name '*-ext-*' 2>/dev/null | sort -V | tail -1)"; \
 	 test -n "$$_SDK_SH" || { echo "ERROR: SDK installer (.sh) not found"; exit 1; }; \
@@ -135,7 +140,7 @@ sdk-image: ensure-image kas-container-script ## Full chain: SDK build → stage 
 esdk-image: ensure-image kas-container-script ## Full chain: eSDK build → stage → docker build → deploy
 	@echo "Building Yocto eSDK + Docker image for $(ESDK_IMAGE)"
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
 	@_ESDK_SH="$$(find $(BUILD_DIR)/tmp/deploy/sdk -maxdepth 1 \
 	    -name '*-ext-*.sh' 2>/dev/null | sort -V | tail -1)"; \
 	 test -n "$$_ESDK_SH" || { echo "ERROR: eSDK installer (*-ext-*.sh) not found"; exit 1; }; \
@@ -158,12 +163,12 @@ ensure-esdk-image:
 
 build: ensure-image kas-container-script ## Build Yocto SD card image for BOARD
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) build $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
+	$(KAS_RUN) build $(KAS_UPDATE) $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 
 rebuild-image: ensure-image kas-container-script ## cleansstate image recipe, then rebuild
 	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c cleansstate $(IMAGE_TARGET)"
-	$(KAS_RUN) build $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
+	$(KAS_RUN) build $(KAS_UPDATE) $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 
 shell: ensure-image kas-container-script ## Interactive kas shell
@@ -174,12 +179,12 @@ test-wiring: ensure-image kas-container-script ## Bitbake-build just WebConfig +
 
 sdk: ensure-image kas-container-script ## Build cross-toolchain SDK → deploy/sdk/
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
 	@$(MAKE) --no-print-directory deploy-sdk DEPLOY_TS=$(DEPLOY_TS)
 
 esdk: ensure-image kas-container-script ## Build extensible SDK     → deploy/esdk/
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
 	@$(MAKE) --no-print-directory deploy-esdk DEPLOY_TS=$(DEPLOY_TS)
 
 ## Build a .swu OTA update package from the latest rootfs.ext4 image
