@@ -9,7 +9,9 @@ header:
     - repos/orion-instrumentation.yaml
 
 distro: poky
-target: orion-image
+target:
+  - orion-image-production
+  - orion-image-ivv
 
 local_conf_header:
   base: |
